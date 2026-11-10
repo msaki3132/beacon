@@ -22,6 +22,24 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
 }(window, document, 'ttq');
 </script>
 <!-- TikTok Pixel Code End -->
+
+<!-- Google tag (gtag.js) GA4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+
+  // お問い合わせ（メール・電話）クリックを GA4 イベントとして送信
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="mailto:"], a[href^="tel:"]');
+    if (!a) return;
+    var method = a.getAttribute('href').indexOf('tel:') === 0 ? 'phone' : 'email';
+    gtag('event', 'contact_click', { method: method, link_text: a.textContent.trim() });
+  });
+</script>
+<!-- Google tag End -->
   
   <style>
   :root{
