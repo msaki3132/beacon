@@ -23,23 +23,25 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
 </script>
 <!-- TikTok Pixel Code End -->
 
-<!-- Google tag (gtag.js) GA4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-K383JKC4');</script>
 <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');
-
-  // お問い合わせ（メール・電話）クリックを GA4 イベントとして送信
+  // お問い合わせ（メール・電話）クリックを dataLayer に送信（GTM のカスタムイベント "contact_click" で拾う）
   document.addEventListener('click', function (e) {
     var a = e.target.closest('a[href^="mailto:"], a[href^="tel:"]');
     if (!a) return;
-    var method = a.getAttribute('href').indexOf('tel:') === 0 ? 'phone' : 'email';
-    gtag('event', 'contact_click', { method: method, link_text: a.textContent.trim() });
+    window.dataLayer.push({
+      event: 'contact_click',
+      contact_method: a.getAttribute('href').indexOf('tel:') === 0 ? 'phone' : 'email',
+      link_text: a.textContent.trim()
+    });
   });
 </script>
-<!-- Google tag End -->
+<!-- End Google Tag Manager -->
   
   <style>
   :root{
@@ -258,6 +260,10 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
 </style>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K383JKC4"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
 
 <header>
   <div class="headbar">
