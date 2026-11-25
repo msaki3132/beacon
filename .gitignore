@@ -1,1 +1,30 @@
+# ===== クレデンシャル（GitHub に上げない） =====
 client_secret_*.json
+*credentials*.json
+*service-account*.json
+*-sa-key*.json
+*storage-state*.json
+*.pem
+*.key
+*.p12
+token*.json
+.env
+.env.*
+!.env.example
+# 利用者の一覧・接続先・セッション（環境固有）
+playwright-mcp/users.txt
+playwright-mcp/.account
+playwright-mcp/.service_url
+playwright-mcp/.mcp-session
+# deploy.sh が生成（手元の絶対パス・サービス URL を含む）
+.mcp.json
+.claude/settings.local.json
+
+# ===== ログ・出力 =====
+*.log
+logs/
+.playwright-mcp/
+playwright-mcp/output/
+
+# ===== 依存 =====
+node_modules/

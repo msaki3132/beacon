@@ -1,0 +1,19 @@
+{
+  "enabledMcpjsonServers": ["playwright", "google_ad_operation_server"],
+  "permissions": {
+    "allow": [
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_navigate_back",
+      "mcp__playwright__browser_snapshot",
+      "mcp__playwright__browser_take_screenshot",
+      "mcp__playwright__browser_tabs",
+      "mcp__playwright__browser_wait_for",
+      "mcp__google_ad_operation_server__browser_navigate",
+      "mcp__google_ad_operation_server__browser_navigate_back",
+      "mcp__google_ad_operation_server__browser_snapshot",
+      "mcp__google_ad_operation_server__browser_take_screenshot",
+      "mcp__google_ad_operation_server__browser_tabs",
+      "mcp__google_ad_operation_server__browser_wait_for"
+    ]
+  }
+}
