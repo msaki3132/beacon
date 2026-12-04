@@ -1,0 +1,9 @@
+# gcloud builds submit でアップロードしないもの（.dockerignore と同じ方針）
+.gcloudignore
+.git
+**/node_modules/
+output/
+.env
+.service_url
+.mcp-session
+users.txt

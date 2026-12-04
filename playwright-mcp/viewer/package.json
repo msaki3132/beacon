@@ -1,0 +1,8 @@
+{
+  "name": "google-ad-operation-viewer",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "3.6.1"
+  }
+}

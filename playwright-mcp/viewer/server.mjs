@@ -1,10 +1,11 @@
-// IAP ユーザーごとに独立した Playwright MCP + 閲覧専用ライブビュー（依存なし・Node 22+）
+// IAP ユーザーごとに独立した Playwright MCP + ライブビュー + チャット（Node 22+。依存は chat.mjs の @google/genai のみ）
 //
 //   /mcp          → そのユーザー専用の Playwright MCP（初回アクセスで起動）
 //   /view/        → そのユーザーのブラウザだけを映すライブ画面
 //   /view/frame   → 最新フレーム（JPEG）
 //   /view/status  → 表示中ページの URL など
 //   POST /view/reset → 自分のブラウザ/MCP を終了（ログイン状態の再読み込みなど）
+//   /view/chat/*  → 右ペインのチャット（chat.mjs。Gemini がこのユーザーの MCP を操作）
 //
 // ユーザーの識別は IAP の署名付きヘッダー（x-goog-iap-jwt-assertion）を検証して行う。
 //   人:            alice@example.com                         → "alice"
@@ -13,7 +14,8 @@ import http from "node:http";
 import net from "node:net";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { handleChat } from "./chat.mjs";
 
 const PORT = Number(process.env.PORT || 8080);
 const MCP_CLI = process.env.MCP_CLI || "/app/cli.js";
@@ -24,6 +26,7 @@ const IAP_AUDIENCE = process.env.IAP_AUDIENCE || "";       // /projects/<番号>
 const DEV_TRUST_HEADER = process.env.DEV_TRUST_HEADER === "1"; // ローカル検証用: x-dev-user を信用する
 const IDLE_MS = Number(process.env.IDLE_MINUTES || 30) * 60_000;
 const MAX_USERS = Number(process.env.MAX_USERS || 4);
+const PORT_BASE = Number(process.env.PORT_BASE || 9000);       // MCP: PORT_BASE+n / CDP: PORT_BASE+300+n
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -177,8 +180,8 @@ class Worker {
   constructor(user) {
     this.user = user;
     this.slot = freeSlot();
-    this.mcpPort = 9000 + this.slot;
-    this.cdpPort = 9300 + this.slot;
+    this.mcpPort = PORT_BASE + this.slot;
+    this.cdpPort = PORT_BASE + 300 + this.slot;
     this.lastUsed = Date.now();
     this.view = new View(this.cdpPort);
     lastViews.set(user, this.view);
@@ -192,7 +195,7 @@ class Worker {
     writeFileSync(cfg, JSON.stringify({ browser: { launchOptions: {
       args: [`--remote-debugging-port=${this.cdpPort}`, "--remote-debugging-address=127.0.0.1"] } } }));
     const args = [MCP_CLI, ...MCP_LAUNCH, "--config", cfg, ...MCP_ARGS,
-      "--host", "127.0.0.1", "--port", String(this.mcpPort), "--allowed-hosts", "*", "--output-dir", out, "--isolated"];
+      "--host", "127.0.0.1", "--port", String(this.mcpPort), "--allowed-hosts", "*", "--output-dir", out, "--isolated", "--shared-browser-context"];
     const state = await loadStorageState(this.user, dir);
     if (state) args.push("--storage-state", state);
     this.proc = spawn(process.execPath, args, { cwd: out, stdio: ["ignore", "inherit", "inherit"] });
@@ -226,33 +229,9 @@ setInterval(() => {
   for (const w of workers.values()) if (Date.now() - w.lastUsed > IDLE_MS) { log(`[${w.user}] idle, stopping`); w.stop(); }
 }, 60_000);
 
-// ---- ライブ画面 -----------------------------------------------------------------
-const PAGE = (user) => `<!doctype html><html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Live View</title>
-<style>
-:root{color-scheme:dark}body{margin:0;background:#111;color:#ddd;font:13px system-ui,sans-serif}
-header{display:flex;gap:12px;align-items:center;padding:8px 12px;background:#1b1b1b;border-bottom:1px solid #333}
-#dot{width:9px;height:9px;border-radius:50%;background:#666;flex:none}#dot.on{background:#3c3}
-#who{color:#9cf;flex:none}#url{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#age{color:#888;flex:none}
-main{display:flex;justify-content:center;padding:12px}img{max-width:100%;height:auto;background:#222;box-shadow:0 0 0 1px #333}
-</style></head><body>
-<header><span id="dot"></span><span id="who">${user}</span><span id="url">ブラウザ未起動（AI がブラウザを使うと表示されます）</span><span id="age"></span></header>
-<main><img id="v" alt=""></main>
-<script>
-const v=document.getElementById("v"),dot=document.getElementById("dot"),url=document.getElementById("url"),age=document.getElementById("age");
-let at=0,busy=false;
-async function frame(){if(busy)return;busy=true;try{
-  const r=await fetch("frame?after="+at,{cache:"no-store"});
-  if(r.status===200){at=Number(r.headers.get("X-Frame-At"))||Date.now();const u=URL.createObjectURL(await r.blob());
-    const old=v.src;v.src=u;if(old.startsWith("blob:"))setTimeout(()=>URL.revokeObjectURL(old),1000);}
-}catch{}finally{busy=false;}}
-async function status(){try{const s=await (await fetch("status",{cache:"no-store"})).json();
-  dot.className=s.browser?"on":"";
-  url.textContent=s.url?((s.title?s.title+" — ":"")+s.url+(s.browser?"":"（操作終了・最後の画面）")):"ブラウザ未起動（AI がブラウザを使うと表示されます）";
-  age.textContent=s.at?Math.round((Date.now()-s.at)/1000)+"秒前に更新":"";
-}catch{age.textContent="サーバーに接続できません（再接続中）";}}
-setInterval(frame,200);setInterval(status,1000);frame();status();
-</script></body></html>`;
+// ---- ライブ画面 + チャット（page.html。ユーザー名だけ差し込む） ------------------
+const PAGE_HTML = readFileSync(new URL("./page.html", import.meta.url), "utf8");
+const PAGE = (user) => PAGE_HTML.replaceAll("{{USER}}", user);   // user は [a-z0-9-] のみ
 
 // ---- HTTP -----------------------------------------------------------------------
 http.createServer(async (req, res) => {
@@ -277,6 +256,7 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "X-Frame-At": String(view.state.at) });
       return res.end(view.latest);
     }
+    if (await handleChat(req, res, path, user, workerFor)) return;
     if (path === "/view/reset" && req.method === "POST") {
       workers.get(user)?.stop();
       res.writeHead(200, { "Content-Type": "application/json" });

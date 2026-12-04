@@ -1,0 +1,209 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Live View — {{USER}}</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#1e1e1e;--side:#181818;--bar:#252526;--line:#2d2d2d;--ink:#d4d4d4;--mute:#8b8b8b;--acc:#3794ff;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--chat-w:440px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans JP",sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+header{display:flex;gap:10px;align-items:center;padding:6px 12px;background:var(--bar);border-bottom:1px solid var(--line)}
+#dot{width:9px;height:9px;border-radius:50%;background:#666;flex:none}#dot.on{background:var(--ok)}
+#who{color:#9cdcfe;flex:none}#url{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#age{color:var(--mute);flex:none}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 5px var(--chat-w);min-height:0}
+.main{display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;background:#111}
+.main img{max-width:100%;height:auto;background:#222;box-shadow:0 0 0 1px #333}
+.split{cursor:col-resize;background:var(--line)}.split:hover,.split.drag{background:var(--acc)}
+/* チャット */
+.chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--side);min-height:0}
+.ch{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.ch b{font-size:13px}.ch .model{color:var(--mute);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch label{display:flex;gap:4px;align-items:center;color:var(--mute);font-size:12px;white-space:nowrap;cursor:pointer}
+button{font:inherit;color:var(--ink);background:#333;border:1px solid #444;border-radius:4px;padding:3px 10px;cursor:pointer}
+button:hover{background:#3c3c3c}button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#log{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.empty{color:var(--mute);margin:auto;text-align:center;max-width:30em}
+.empty p{margin:6px 0}.empty code{color:#ce9178}
+.u{align-self:flex-end;background:#2b3a4d;border:1px solid #34495e;border-radius:8px;padding:6px 10px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere}
+.a{position:relative;line-height:1.6;overflow-wrap:anywhere}
+.a>:first-child{margin-top:0}.a>:last-child{margin-bottom:0}
+.a p{margin:.5em 0}.a ul,.a ol{padding-left:1.4em;margin:.4em 0}
+.a code{background:#2d2d2d;padding:1px 4px;border-radius:3px;font:12px ui-monospace,Menlo,monospace}
+.a pre{background:#111;padding:8px;border-radius:4px;overflow-x:auto}.a pre code{background:none;padding:0}
+.a a{color:var(--acc)}
+.tbl{overflow-x:auto;margin:.5em 0;position:relative}
+.a table{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.a th,.a td{border:1px solid #3a3a3a;padding:3px 8px;text-align:left;white-space:nowrap}
+.a th{background:#252526}
+.tools{display:flex;gap:6px;margin-top:4px}
+.tools button{font-size:11.5px;padding:1px 8px;color:var(--mute)}
+.t{border:1px solid var(--line);border-radius:6px;background:#1f1f1f}
+.t>summary{display:flex;gap:8px;align-items:center;padding:4px 8px;cursor:pointer;list-style:none;font:12px ui-monospace,Menlo,monospace}
+.t>summary::-webkit-details-marker{display:none}
+.t .st{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mute)}
+.t.run .st{background:var(--acc);animation:p 1s infinite}.t.wait .st{background:var(--warn)}
+.t.ok .st{background:var(--ok)}.t.fail .st,.t.denied .st{background:var(--bad)}
+@keyframes p{50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.t.run .st{animation:none}}
+.t .nm{color:#dcdcaa;flex:none}.t .ar{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t .body{padding:6px 8px;border-top:1px solid var(--line)}
+.t pre{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font:11.5px/1.45 ui-monospace,Menlo,monospace;color:#bbb}
+.t img{max-width:100%;border:1px solid #333;margin-top:4px;cursor:zoom-in}
+.ap{border:1px solid var(--warn);border-radius:6px;padding:8px 10px;background:#2a2516}
+.ap b{color:var(--warn)}.ap pre{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px ui-monospace,Menlo,monospace}
+.ap .row{display:flex;gap:8px}.ap .res{color:var(--mute)}
+.sys{color:var(--mute);font-size:12px}.err{color:var(--bad);font-size:12.5px;white-space:pre-wrap}
+.composer{border-top:1px solid var(--line);padding:8px 10px 10px}
+.box{border:1px solid #3c3c3c;border-radius:6px;background:#1e1e1e;padding:6px 8px}
+.box:focus-within{border-color:var(--acc)}
+textarea{width:100%;resize:none;border:0;outline:0;background:none;color:var(--ink);font:13.5px/1.5 inherit;max-height:200px;min-height:40px}
+.cb{display:flex;align-items:center;gap:8px;margin-top:4px}
+.cb .hint{color:var(--mute);font-size:11.5px;flex:1}
+#cursor{display:inline-block;width:7px;height:13px;background:var(--ink);vertical-align:-2px;animation:p 1s infinite}
+@media(max-width:820px){
+body{overflow:auto;height:auto}
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+.split{display:none}
+.chat{height:80vh}
+}
+</style></head><body>
+<header><span id="dot"></span><span id="who">{{USER}}</span><span id="url">ブラウザ未起動</span><span id="age"></span></header>
+<div class="app" id="app">
+  <div class="main"><img id="v" alt=""></div>
+  <div class="split" id="split" title="ドラッグで幅を変更"></div>
+  <section class="chat">
+    <div class="ch"><b>Gemini</b><span class="model" id="model"></span>
+      <label title="クリック・入力など画面を変える操作の前に確認する"><input type="checkbox" id="confirm" checked>操作前に確認</label>
+      <button id="new" type="button" title="会話を消して最初から">新しい会話</button></div>
+    <div id="log"></div>
+    <div class="composer"><div class="box">
+      <textarea id="input" rows="2" placeholder="例: Google 広告の今月のキャンペーン別 費用・CV を表にして"></textarea>
+      <div class="cb"><span class="hint">Enter で送信 / Shift+Enter で改行</span><button class="pri" id="send" type="button">送信</button></div>
+    </div></div>
+  </section>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const log = $("log"), input = $("input"), sendBtn = $("send");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let busy = false;
+
+// ---- ライブ画面 ----
+const v = $("v"), dot = $("dot"), url = $("url"), age = $("age");
+let at = 0, fbusy = false;
+async function frame() { if (fbusy) return; fbusy = true; try {
+  const r = await fetch("frame?after=" + at, { cache: "no-store" });
+  if (r.status === 200) { at = Number(r.headers.get("X-Frame-At")) || Date.now(); const u = URL.createObjectURL(await r.blob());
+    const old = v.src; v.src = u; if (old.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(old), 1000); }
+} catch {} finally { fbusy = false; } }
+async function status() { try { const s = await (await fetch("status", { cache: "no-store" })).json();
+  dot.className = s.browser ? "on" : "";
+  url.textContent = s.url ? ((s.title ? s.title + " — " : "") + s.url + (s.browser ? "" : "（操作終了・最後の画面）")) : "ブラウザ未起動（AI がブラウザを使うと表示されます）";
+  age.textContent = s.at ? Math.round((Date.now() - s.at) / 1000) + "秒前に更新" : "";
+} catch { age.textContent = "サーバーに接続できません（再接続中）"; } }
+setInterval(frame, 200); setInterval(status, 1000); frame(); status();
+
+// ---- 幅の変更 ----
+try { const w = localStorage.getItem("chatW"); if (w) document.documentElement.style.setProperty("--chat-w", w); } catch {}
+$("split").addEventListener("pointerdown", (e) => {
+  const sp = e.currentTarget; sp.classList.add("drag"); sp.setPointerCapture(e.pointerId);
+  const move = (ev) => { const w = Math.min(Math.max(window.innerWidth - ev.clientX, 300), window.innerWidth - 320) + "px";
+    document.documentElement.style.setProperty("--chat-w", w); try { localStorage.setItem("chatW", w); } catch {} };
+  const up = () => { sp.classList.remove("drag"); sp.removeEventListener("pointermove", move); sp.removeEventListener("pointerup", up); };
+  sp.addEventListener("pointermove", move); sp.addEventListener("pointerup", up);
+});
+
+// ---- チャット表示 ----
+const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+const scroll = (force) => { if (force || stick) log.scrollTop = log.scrollHeight; };
+let stick = true; log.addEventListener("scroll", () => { stick = nearBottom(); });
+const add = (html, cls) => { $("empty")?.remove(); const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; log.append(d); scroll(); return d; };
+function emptyState() {
+  log.innerHTML = `<div class="empty" id="empty"><p>下の欄に指示を書くと、Gemini が左のブラウザを操作して結果をここに出します。</p>
+  <p>例: <code>Google 広告を開いて、先週のキャンペーン別の費用とコンバージョンを表にして</code></p>
+  <p>クリックや入力の前には確認が出ます（右上で切り替え）。</p></div>`;
+}
+function md(el, text, live) {
+  el.innerHTML = DOMPurify.sanitize(marked.parse(text || "")) + (live ? '<span id="cursor"></span>' : "");
+  el.querySelectorAll("table").forEach((t) => { const w = document.createElement("div"); w.className = "tbl"; t.replaceWith(w); w.append(t); });
+}
+function finishText(el) {
+  if (!el || el.dataset.done) return; el.dataset.done = 1; dirty.delete(el); md(el, el._text, false);
+  const bar = document.createElement("div"); bar.className = "tools";
+  bar.innerHTML = '<button type="button" data-c="md">コピー</button>' + (el.querySelector("table") ? '<button type="button" data-c="csv">表を CSV でコピー</button>' : "");
+  el.append(bar);
+}
+const csv = (el) => [...el.querySelectorAll("table")].map((t) => [...t.rows].map((r) => [...r.cells].map((c) => {
+  const s = c.innerText.trim(); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\n")).join("\n\n");
+log.addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-c]"); if (b) {
+    const el = b.closest(".a"); const text = b.dataset.c === "csv" ? csv(el) : el._text;
+    try { await navigator.clipboard.writeText(text); b.textContent = "コピーしました"; } catch { b.textContent = "コピーできませんでした"; }
+    setTimeout(() => { b.textContent = b.dataset.c === "csv" ? "表を CSV でコピー" : "コピー"; }, 1500); return; }
+  const ap = e.target.closest("button[data-ap]"); if (ap) {
+    ap.parentElement.querySelectorAll("button").forEach((x) => x.disabled = true);
+    post("chat/approve", { id: ap.dataset.id, ok: ap.dataset.ap === "1" }); return; }
+  if (e.target.tagName === "IMG" && e.target.closest(".t")) { const w = window.open(); if (w) w.document.write(`<img src="${e.target.src}" style="max-width:100%">`); }
+});
+
+const argOf = (i) => i ? (i.url || i.element || i.text || i.key || i.time || (i.action ? i.action : "") || (i.fields ? i.fields.length + " 項目" : "")) : "";
+const nodes = new Map();
+let raf = 0; const dirty = new Set();
+function handle(ev) {
+  switch (ev.t) {
+    case "reset": nodes.clear(); emptyState(); break;
+    case "user": add(esc(ev.text), "u"); scroll(true); break;
+    case "text": { const el = add("", "a"); el._text = ev.text; nodes.set(ev.id, el); md(el, ev.text, busy); if (!busy) finishText(el); break; }
+    case "delta": { const el = nodes.get(ev.id); if (!el) break; el._text += ev.delta; dirty.add(el);
+      raf ||= requestAnimationFrame(() => { raf = 0; dirty.forEach((x) => { if (!x.dataset.done) md(x, x._text, true); }); dirty.clear(); scroll(); }); break; }
+    case "tool": { document.querySelectorAll(".a:not([data-done])").forEach(finishText);
+      const el = add(`<summary><span class="st"></span><span class="nm">${esc(ev.name.replace(/^browser_/, ""))}</span><span class="ar">${esc(argOf(ev.input))}</span></summary>
+        <div class="body"><pre>${esc(JSON.stringify(ev.input, null, 1))}</pre><div class="out"></div></div>`, "");
+      const d = document.createElement("details"); d.className = "t " + (ev.state || "run"); d.innerHTML = el.innerHTML; el.replaceWith(d); nodes.set("t" + ev.id, d); break; }
+    case "tool_state": { const d = nodes.get("t" + ev.id); if (d) d.className = "t " + ev.state; break; }
+    case "tool_result": { const d = nodes.get("t" + ev.id); if (!d) break; d.className = "t " + (ev.ok ? "ok" : "fail");
+      d.querySelector(".out").innerHTML = (ev.text ? `<pre>${esc(ev.text)}</pre>` : "") + (ev.images || []).map((s) => `<img src="${esc(s)}" alt="スクリーンショット">`).join("");
+      if (ev.images?.length) d.open = true; scroll(); break; }
+    case "approval": { const el = add(`<b>この操作を実行しますか？</b> <code>${esc(ev.name.replace(/^browser_/, ""))}</code>
+        <pre>${esc(JSON.stringify(ev.input, null, 1))}</pre><div class="row"><button class="pri" type="button" data-ap="1" data-id="${esc(ev.id)}">実行する</button><button type="button" data-ap="0" data-id="${esc(ev.id)}">却下</button></div>`, "ap");
+      nodes.set("ap" + ev.id, el); break; }
+    case "approval_done": { const el = nodes.get("ap" + ev.id); if (el) el.querySelector(".row").outerHTML = `<div class="res">${ev.ok ? "実行しました" : "却下しました"}</div>`; break; }
+    case "note": add(esc(ev.text), "sys"); break;
+    case "error": add(esc(ev.text), "err"); break;
+    case "done": document.querySelectorAll(".a:not([data-done])").forEach(finishText);
+      if (ev.usage) add(`入力 ${(ev.usage.input_tokens + (ev.usage.cache_read_input_tokens || 0) + (ev.usage.cache_creation_input_tokens || 0)).toLocaleString()} / 出力 ${ev.usage.output_tokens.toLocaleString()} トークン`, "sys"); break;
+    case "status": busy = ev.busy; $("model").textContent = ev.model || ""; $("confirm").checked = ev.confirm;
+      sendBtn.textContent = busy ? "停止" : "送信"; sendBtn.classList.toggle("pri", !busy);
+      if (!busy) document.querySelectorAll(".a:not([data-done])").forEach(finishText); break;
+  }
+}
+function connect() {
+  const es = new EventSource("chat/events");
+  es.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (e) { console.error(e); } };
+  es.onerror = () => { add("接続が切れました。再接続しています…", "sys"); };
+}
+
+async function post(path, body) {
+  try {
+    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); add(esc(j.error || "エラー " + r.status), "err"); }
+    return r.ok;
+  } catch { add("送信できませんでした（接続を確認してください）", "err"); return false; }
+}
+async function send() {
+  if (busy) return post("chat/stop");
+  const text = input.value.trim(); if (!text) return;
+  input.value = ""; grow(); stick = true;
+  if (!(await post("chat", { text }))) input.value = text;
+}
+const grow = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 200) + "px"; };
+input.addEventListener("input", grow);
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); send(); } });
+sendBtn.addEventListener("click", send);
+$("new").addEventListener("click", () => { if (!busy || confirm("実行中の処理を止めて、会話を消しますか？")) post("chat/reset"); });
+$("confirm").addEventListener("change", (e) => post("chat/settings", { confirm: e.target.checked }));
+emptyState(); connect(); input.focus();
+}
+</script></body></html>

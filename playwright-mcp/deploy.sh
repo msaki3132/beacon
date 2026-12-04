@@ -6,7 +6,7 @@ cd "$(dirname "$0")"; source ./config.sh
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')"
 
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  iap.googleapis.com secretmanager.googleapis.com storage.googleapis.com iamcredentials.googleapis.com
+  iap.googleapis.com secretmanager.googleapis.com aiplatform.googleapis.com storage.googleapis.com iamcredentials.googleapis.com
 
 # 出力用バケット（公開不可）。Cloud Run の実行 SA だけが読み書きできる
 gcloud storage buckets describe "gs://$BUCKET" >/dev/null 2>&1 || \
@@ -22,6 +22,15 @@ gcloud artifacts repositories describe cloud-run-source-deploy --location "$REGI
   gcloud artifacts repositories create cloud-run-source-deploy --location "$REGION" --repository-format docker
 gcloud builds submit --region "$REGION" --tag "$IMAGE" .
 
+# /view/ のチャットは実行 SA で Vertex AI の Gemini を呼ぶ（API キー不要）
+# プロジェクトの IAM は同時更新で競合しやすい（API 有効化直後など）ので、少し待ってやり直す
+for i in 1 2 3 4 5; do
+  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member "serviceAccount:$RUN_SA" --role roles/aiplatform.user --condition None >/dev/null && break
+  [ "$i" = 5 ] && exit 1
+  echo "IAM の更新が競合したので ${i}0 秒後にやり直します"; sleep "${i}0"
+done
+
 # 1 インスタンスの中でユーザーごとに MCP + Chromium を起動する（MAX_USERS 人まで）
 gcloud run deploy "$SERVICE" --region "$REGION" \
   --image "$IMAGE" \
@@ -32,7 +41,7 @@ gcloud run deploy "$SERVICE" --region "$REGION" \
   --execution-environment gen2 \
   --add-volume "name=output,type=cloud-storage,bucket=${BUCKET},mount-options=uid=1000;gid=1000" \
   --add-volume-mount "volume=output,mount-path=/output" \
-  --set-env-vars "MAX_USERS=${MAX_USERS},IAP_AUDIENCE=/projects/${PROJECT_NUMBER}/locations/${REGION}/services/${SERVICE}" \
+  --set-env-vars "MAX_USERS=${MAX_USERS},CHAT_MODEL=${CHAT_MODEL},GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${CHAT_LOCATION},IAP_AUDIENCE=/projects/${PROJECT_NUMBER}/locations/${REGION}/services/${SERVICE}" \
   --clear-secrets \
   --args "^;^${MCP_BASE_ARGS}"
 

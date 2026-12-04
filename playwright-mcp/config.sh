@@ -7,6 +7,8 @@ SERVICE="${SERVICE:-google-ad-operation-server}"     # Cloud Run 名（_ 不可�
 MCP_NAME="${MCP_NAME:-google_ad_operation_server}"   # .mcp.json 上の名前
 MAX_USERS="${MAX_USERS:-4}"
 BUCKET="${BUCKET:-${PROJECT_ID}-ad-mcp-output}"      # スクショ等の出力先（/output にマウント）
+CHAT_MODEL="${CHAT_MODEL:-gemini-3.8-flash}"              # /view/ のチャットで使う Gemini（Vertex AI）
+CHAT_LOCATION="${CHAT_LOCATION:-global}"                 # Vertex AI のロケーション（Gemini 3 系は global）
 USERS_FILE="$_here/users.txt"                        # IAP で許可するユーザー（1 行 1 件）
 
 export CLOUDSDK_CORE_PROJECT="$PROJECT_ID" CLOUDSDK_BILLING_QUOTA_PROJECT="$PROJECT_ID" CLOUDSDK_CORE_DISABLE_PROMPTS=1
