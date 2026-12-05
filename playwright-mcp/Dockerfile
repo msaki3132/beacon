@@ -10,7 +10,7 @@ USER root
 # 出力（スクショ等）は /output/<ユーザー>/ に保存。Cloud Run では GCS バケットをここにマウントする
 RUN mkdir -p /output && chown node:node /output
 # ユーザー振り分け + ライブビュー + チャット（/view）
-COPY viewer/server.mjs viewer/chat.mjs viewer/page.html viewer/start.sh /viewer/
+COPY viewer/server.mjs viewer/chat.mjs viewer/creds.mjs viewer/page.html viewer/start.sh /viewer/
 COPY --from=deps /viewer/node_modules /viewer/node_modules
 RUN chmod +x /viewer/start.sh
 USER node

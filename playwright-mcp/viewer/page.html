@@ -9,10 +9,27 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:13px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans JP",sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
 header{display:flex;gap:10px;align-items:center;padding:6px 12px;background:var(--bar);border-bottom:1px solid var(--line)}
 #dot{width:9px;height:9px;border-radius:50%;background:#666;flex:none}#dot.on{background:var(--ok)}
-#who{color:#9cdcfe;flex:none}#url{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#age{color:var(--mute);flex:none}
+#who{color:#9cdcfe;flex:none}#hmsg{color:var(--warn);flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#url{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#age{color:var(--mute);flex:none}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 5px var(--chat-w);min-height:0}
 .main{display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;background:#111}
 .main img{max-width:100%;height:auto;background:#222;box-shadow:0 0 0 1px #333}
+.main{position:relative;flex-direction:column;align-items:center;justify-content:flex-start}
+.mbar{display:none;align-self:stretch;margin-bottom:8px;padding:6px 10px;background:#3a2d0b;border:1px solid var(--warn);border-radius:4px;color:#f0d58a;font-size:12.5px}
+.mbar button{margin-left:8px}
+.manual .mbar{display:block}.manual .main img{cursor:crosshair;box-shadow:0 0 0 2px var(--warn)}
+#manual.on{background:var(--warn);border-color:var(--warn);color:#1e1e1e}
+header button{flex:none;font-size:12px;padding:2px 9px}
+dialog#creds{position:fixed;inset:0;margin:auto;height:fit-content;max-height:90vh;overflow:auto;width:min(560px,94vw);background:var(--side);color:var(--ink);border:1px solid #444;border-radius:8px;padding:14px 16px}
+dialog#creds::backdrop{background:rgba(0,0,0,.5)}
+.dh{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px}
+.note,.mute{color:var(--mute);font-size:12px}
+.scroll{overflow-x:auto}
+.ct{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0 12px}
+.ct th,.ct td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.cf{display:grid;gap:8px}.cf label{display:grid;gap:3px;font-size:12px;color:var(--mute)}
+.cf input{font:14px inherit;color:var(--ink);background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;padding:6px 8px}
+.cf input:focus{outline:0;border-color:var(--acc)}.cf .row{display:flex;gap:10px;align-items:center}
+#kbd{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0}
 .split{cursor:col-resize;background:var(--line)}.split:hover,.split.drag{background:var(--acc)}
 /* チャット */
 .chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--side);min-height:0}
@@ -62,15 +79,30 @@ textarea{width:100%;resize:none;border:0;outline:0;background:none;color:var(--i
 .cb .hint{color:var(--mute);font-size:11.5px;flex:1}
 #cursor{display:inline-block;width:7px;height:13px;background:var(--ink);vertical-align:-2px;animation:p 1s infinite}
 @media(max-width:820px){
+header{flex-wrap:wrap;row-gap:4px}#url{flex-basis:100%;order:9}#hmsg{max-width:100%}
 body{overflow:auto;height:auto}
 .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
 .split{display:none}
 .chat{height:80vh}
 }
 </style></head><body>
-<header><span id="dot"></span><span id="who">{{USER}}</span><span id="url">ブラウザ未起動</span><span id="age"></span></header>
+<header><span id="dot"></span><span id="who">{{USER}}</span><span id="url">ブラウザ未起動</span><span id="age"></span><span id="hmsg"></span>
+  <button id="fill" type="button" title="保存済みの ID・パスワードを今のページに入れる（AI を通さない）">ログイン入力</button>
+  <button id="credsBtn" type="button" title="ID・パスワードの登録と削除">ログイン情報</button>
+  <button id="manual" type="button" title="ログインなどを自分で操作する。入力内容は AI に渡りません">手動操作</button></header>
+<dialog id="creds"><form method="dialog" class="dh"><b>ログイン情報</b><button type="submit" aria-label="閉じる">閉じる</button></form>
+  <p class="note">ID・パスワードは Secret Manager にあなた専用で保存され、AI には渡りません。保存後のパスワードは表示しません。入力は、登録したサイトと同じホストのページにだけ行います。</p>
+  <div class="scroll"><table class="ct"><thead><tr><th>サイト</th><th>ID</th><th>保存日</th><th></th></tr></thead><tbody id="credList"><tr><td colspan="4" class="mute">読み込み中…</td></tr></tbody></table></div>
+  <form id="credForm" class="cf" autocomplete="off">
+    <label>サイト（URL かホスト名）<input id="cSite" required placeholder="accounts.google.com"></label>
+    <label>ID<input id="cUser" required autocomplete="off"></label>
+    <label>パスワード<input id="cPass" type="password" required autocomplete="new-password"></label>
+    <div class="row"><button class="pri" type="submit">保存</button><span id="cMsg" class="mute"></span></div>
+  </form>
+</dialog>
 <div class="app" id="app">
-  <div class="main"><img id="v" alt=""></div>
+  <div class="main" id="mainPane"><div class="mbar" id="mbar">手動操作中: 画面をクリックして入力できます。キー入力はそのままブラウザに送られ、AI には渡りません。<button id="mdone" type="button">終了</button></div>
+    <img id="v" alt=""><textarea id="kbd" aria-label="手動入力" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
   <div class="split" id="split" title="ドラッグで幅を変更"></div>
   <section class="chat">
     <div class="ch"><b>Gemini</b><span class="model" id="model"></span>
@@ -92,18 +124,72 @@ let busy = false;
 
 // ---- ライブ画面 ----
 const v = $("v"), dot = $("dot"), url = $("url"), age = $("age");
-let at = 0, fbusy = false;
+let at = 0, fbusy = false, statusUrl = "";
 async function frame() { if (fbusy) return; fbusy = true; try {
   const r = await fetch("frame?after=" + at, { cache: "no-store" });
   if (r.status === 200) { at = Number(r.headers.get("X-Frame-At")) || Date.now(); const u = URL.createObjectURL(await r.blob());
     const old = v.src; v.src = u; if (old.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(old), 1000); }
 } catch {} finally { fbusy = false; } }
 async function status() { try { const s = await (await fetch("status", { cache: "no-store" })).json();
-  dot.className = s.browser ? "on" : "";
+  dot.className = s.browser ? "on" : ""; statusUrl = s.url || "";
   url.textContent = s.url ? ((s.title ? s.title + " — " : "") + s.url + (s.browser ? "" : "（操作終了・最後の画面）")) : "ブラウザ未起動（AI がブラウザを使うと表示されます）";
   age.textContent = s.at ? Math.round((Date.now() - s.at) / 1000) + "秒前に更新" : "";
 } catch { age.textContent = "サーバーに接続できません（再接続中）"; } }
 setInterval(frame, 200); setInterval(status, 1000); frame(); status();
+
+// ---- 手動操作（ログイン用。/view/input に送るだけで、チャットや AI には渡さない） ----
+const app = $("app"), kbd = $("kbd");
+let manual = false;
+const sendInput = (ev) => fetch("input", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ev) })
+  .then(async (r) => { if (!r.ok && r.status !== 204) age.textContent = "手動操作: " + (await r.text()); }).catch(() => {});
+function setManual(on) { manual = on; app.classList.toggle("manual", on); $("manual").classList.toggle("on", on); if (on) kbd.focus(); }
+$("manual").addEventListener("click", () => setManual(!manual));
+$("mdone").addEventListener("click", () => setManual(false));
+const pos = (e) => { const r = v.getBoundingClientRect(); return { fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height }; };
+v.addEventListener("click", (e) => { if (!manual) return; sendInput({ type: "click", ...pos(e) }); kbd.focus(); });
+let wheelAcc = 0, wheelT = 0;
+v.addEventListener("wheel", (e) => { if (!manual) return; e.preventDefault(); wheelAcc += e.deltaY;
+  if (!wheelT) wheelT = setTimeout(() => { sendInput({ type: "wheel", ...pos(e), dx: 0, dy: wheelAcc }); wheelAcc = 0; wheelT = 0; }, 80); }, { passive: false });
+const SPECIAL = new Set(["Enter", "Tab", "Backspace", "Delete", "Escape", "Home", "End", "ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"]);
+kbd.addEventListener("keydown", (e) => {
+  if (!manual || e.isComposing || e.keyCode === 229) return;
+  if (SPECIAL.has(e.key)) { e.preventDefault(); sendInput({ type: "key", key: e.key, shift: e.shiftKey }); }
+});
+const flush = () => { if (kbd.value) { sendInput({ type: "text", text: kbd.value }); kbd.value = ""; } };
+kbd.addEventListener("input", (e) => { if (manual && !e.isComposing) flush(); });
+kbd.addEventListener("compositionend", () => { if (manual) flush(); });
+
+// ---- 保存済みログイン情報（パスワードはサーバーから返ってこない） ----
+const jpost = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+  .then(async (r) => ({ ok: r.ok, j: await r.json().catch(() => ({})) }));
+function renderCreds(list) {
+  $("credList").innerHTML = list.length ? list.map((c) => `<tr><td>${esc(c.host)}</td><td>${esc(c.username)}</td><td>${esc((c.savedAt || "").slice(0, 10))}</td>
+    <td><button type="button" data-del="${esc(c.id)}">削除</button></td></tr>`).join("") : `<tr><td colspan="4" class="mute">まだ登録がありません</td></tr>`;
+}
+async function openCreds() {
+  $("cMsg").textContent = ""; $("creds").showModal();
+  try { const h = new URL(statusUrl).hostname; if (h && !$("cSite").value) $("cSite").value = h; } catch {}
+  try { const r = await fetch("creds", { cache: "no-store" }); const j = await r.json(); if (r.ok) renderCreds(j.creds); else $("credList").innerHTML = `<tr><td colspan="4" class="mute">${esc(j.error || r.status)}</td></tr>`; }
+  catch { $("credList").innerHTML = `<tr><td colspan="4" class="mute">読み込めませんでした</td></tr>`; }
+}
+$("credsBtn").addEventListener("click", openCreds);
+$("credForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("cMsg").textContent = "保存中…";
+  const { ok, j } = await jpost("creds", { site: $("cSite").value, username: $("cUser").value, password: $("cPass").value });
+  $("cPass").value = "";
+  if (ok) { renderCreds(j.creds); $("cUser").value = ""; $("cMsg").textContent = "保存しました"; } else $("cMsg").textContent = j.error || "保存できませんでした";
+});
+$("credList").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-del]"); if (!b) return;
+  if (!confirm("このログイン情報を削除しますか？")) return;
+  const { ok, j } = await jpost("creds/delete", { id: b.dataset.del });
+  if (ok) renderCreds(j.creds); else $("cMsg").textContent = j.error || "削除できませんでした";
+});
+$("fill").addEventListener("click", async () => {
+  const { ok, j } = await jpost("creds/fill", {});
+  const m = $("hmsg"); m.textContent = ok ? `${j.host} に保存済みの${j.filled.join("と")}を入力しました（送信はまだです）` : "ログイン入力: " + (j.error || "できませんでした");
+  clearTimeout(m._t); m._t = setTimeout(() => { m.textContent = ""; }, 8000);
+});
 
 // ---- 幅の変更 ----
 try { const w = localStorage.getItem("chatW"); if (w) document.documentElement.style.setProperty("--chat-w", w); } catch {}
